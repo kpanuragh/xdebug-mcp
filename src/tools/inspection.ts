@@ -27,7 +27,7 @@ function formatPropertyMetadata(prop: Property): Record<string, unknown> {
 }
 
 // Helper to format property for detailed output (with values and nested properties)
-function formatProperty(prop: Property, depth: number = 0): Record<string, unknown> {
+function formatProperty(prop: Property, remainingDepth: number = 2): Record<string, unknown> {
   const result: Record<string, unknown> = {
     name: prop.name,
     type: prop.type,
@@ -41,8 +41,8 @@ function formatProperty(prop: Property, depth: number = 0): Record<string, unkno
   if (prop.constant) result.constant = true;
 
   // Include nested properties for better introspection
-  if (prop.properties && prop.properties.length > 0 && depth < 2) {
-    result.children = prop.properties.map((p) => formatProperty(p, depth + 1));
+  if (prop.properties && prop.properties.length > 0 && remainingDepth > 0) {
+    result.children = prop.properties.map((p) => formatProperty(p, remainingDepth - 1));
   } else if (prop.properties && prop.properties.length > 0) {
     // Show hint for deep nesting
     result.hint = `Nested properties available - use get_variable() for full details`;
@@ -262,8 +262,9 @@ export function registerInspectionTools(
       max_depth: z
         .number()
         .int()
+        .nonnegative()
         .default(2)
-        .describe('Maximum depth for nested properties'),
+        .describe('Maximum nesting depth to display within the session limits'),
       session_id: z.string().optional().describe('Session ID'),
     },
     async ({ name, context_id, stack_depth, max_depth, session_id }) => {
@@ -284,7 +285,6 @@ export function registerInspectionTools(
         const variable = await session.getVariable(name, {
           contextId: context_id,
           stackDepth: stack_depth,
-          maxDepth: max_depth,
         });
 
         if (!variable) {
@@ -308,7 +308,7 @@ export function registerInspectionTools(
               type: 'text',
               text: JSON.stringify(
                 {
-                  variable: formatProperty(variable),
+                  variable: formatProperty(variable, max_depth),
                 },
                 null,
                 2

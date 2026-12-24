@@ -421,7 +421,6 @@ export class DebugSession extends EventEmitter {
     options?: {
       contextId?: number;
       stackDepth?: number;
-      maxDepth?: number;
       page?: number;
     }
   ): Promise<Property | null> {
@@ -434,9 +433,6 @@ export class DebugSession extends EventEmitter {
     }
     if (options?.stackDepth !== undefined) {
       args['d'] = options.stackDepth.toString();
-    }
-    if (options?.maxDepth !== undefined) {
-      args['m'] = options.maxDepth.toString();
     }
     if (options?.page !== undefined) {
       args['p'] = options.page.toString();
